@@ -49,3 +49,14 @@ Join thousands of developers building full-stack apps with Convex:
 
 - Join the [Convex Discord community](https://convex.dev/community) to get help in real-time.
 - Follow [Convex on GitHub](https://github.com/get-convex/), star and contribute to the open-source implementation of Convex.
+
+## Billing secret (required)
+
+Publishing and featuring jobs needs `BILLING_SERVER_SECRET`: one long random value,
+set both for the Next.js app and for the Convex deployment. Never prefix it with `NEXT_PUBLIC_`.
+
+```
+openssl rand -hex 32
+npx convex env set BILLING_SERVER_SECRET <value>   # Convex
+# and add BILLING_SERVER_SECRET=<value> to .env.local and your hosting settings
+```
