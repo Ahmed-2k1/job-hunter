@@ -10,6 +10,16 @@ const planValidator = v.union(
   v.literal("enterprise")
 );
 
+// Convex cannot read Clerk's billing claims, so the Next.js server looks up the
+// plan and passes it in. These mutations are public, so the server also sends a
+// secret that the browser never sees. Without it, the plan cannot be trusted.
+function requireBillingServer(billingSecret: string) {
+  const expected = process.env.BILLING_SERVER_SECRET;
+  if (!expected || billingSecret !== expected) {
+    throw new ConvexError("Billing check failed");
+  }
+}
+
 const jobTypeValidator = v.union(
   v.literal("full-time"),
   v.literal("part-time"),
@@ -198,8 +208,10 @@ export const createJob = mutation({
 
 // Employer: publish a draft job (billing gate lives here)
 export const publishJob = mutation({
-  args: { jobId: v.id("jobs"), clerkOrgId: v.string(), plan: planValidator },
+  args: { jobId: v.id("jobs"), clerkOrgId: v.string(), plan: planValidator, billingSecret: v.string() },
   handler: async (ctx, args) => {
+    requireBillingServer(args.billingSecret);
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new ConvexError("Not authenticated");
 
@@ -304,8 +316,16 @@ export const closeJob = mutation({
 
 // Employer: mark/unmark a job as featured (billing gate lives here)
 export const featureJob = mutation({
-  args: { jobId: v.id("jobs"), clerkOrgId: v.string(), featured: v.boolean(), plan: planValidator },
+  args: {
+    jobId: v.id("jobs"),
+    clerkOrgId: v.string(),
+    featured: v.boolean(),
+    plan: planValidator,
+    billingSecret: v.string(),
+  },
   handler: async (ctx, args) => {
+    requireBillingServer(args.billingSecret);
+
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) throw new ConvexError("Not authenticated");
 

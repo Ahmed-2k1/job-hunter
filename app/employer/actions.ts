@@ -18,6 +18,13 @@ async function getAuthContext() {
   return { token, orgId, userId };
 }
 
+/** Server-only secret that lets Convex trust the plan sent from here. */
+function getBillingSecret(): string {
+  const secret = process.env.BILLING_SERVER_SECRET;
+  if (!secret) throw new Error("BILLING_SERVER_SECRET is not set");
+  return secret;
+}
+
 // ─── Plan resolution ─────────────────────────────────────────────────────────
 
 /**
@@ -107,7 +114,7 @@ export async function publishJobAction(jobId: Id<"jobs">): Promise<void> {
 
   await fetchMutation(
     api.jobs.publishJob,
-    { jobId, clerkOrgId: orgId, plan },
+    { jobId, clerkOrgId: orgId, plan, billingSecret: getBillingSecret() },
     { token: token ?? undefined }
   );
 }
@@ -125,7 +132,7 @@ export async function featureJobAction(
 
   await fetchMutation(
     api.jobs.featureJob,
-    { jobId, clerkOrgId: orgId, featured, plan },
+    { jobId, clerkOrgId: orgId, featured, plan, billingSecret: getBillingSecret() },
     { token: token ?? undefined }
   );
 }
